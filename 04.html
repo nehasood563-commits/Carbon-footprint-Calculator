@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoPulse Carbon Footprint Calculator</title>
+  <style>
+    :root {
+      --bg: #08131c;
+      --bg-soft: #102636;
+      --card: rgba(10, 24, 35, 0.78);
+      --card-solid: #102332;
+      --line: rgba(165, 224, 192, 0.18);
+      --text: #ecf7ef;
+      --muted: #b6d0c0;
+      --heading: #f5fff7;
+      --teal: #2ad4c7;
+      --lime: #b7ff6a;
+      --gold: #ffd166;
+      --coral: #ff8a65;
+      --red: #ff6b57;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      --radius: 28px;
+      --radius-sm: 18px;
+      --font-display: "Georgia", "Palatino Linotype", "Book Antiqua", serif;
+      --font-body: "Bahnschrift", "Aptos", "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(42, 212, 199, 0.22), transparent 28%),
+        radial-gradient(circle at 85% 12%, rgba(183, 255, 106, 0.16), transparent 24%),
+        radial-gradient(circle at 50% 110%, rgba(255, 138, 101, 0.1), transparent 35%),
+        linear-gradient(145deg, #07111a 0%, #0b1d29 42%, #071018 100%);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: auto;
+      width: 42rem;
+      height: 42rem;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.22;
+    }
+
+    body::before {
+      top: -12rem;
+      left: -12rem;
+      background: radial-gradient(circle, rgba(42, 212, 199, 0.7), transparent 70%);
+      animation: drift 14s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      bottom: -18rem;
+      right: -10rem;
+      background: radial-gradient(circle, rgba(183, 255, 106, 0.55), transparent 70%);
+      animation: drift 18s ease-in-out infinite alternate-reverse;
+    }
+
+    .aurora {
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(115deg, transparent 18%, rgba(42, 212, 199, 0.12) 42%, transparent 68%),
+        linear-gradient(300deg, transparent 22%, rgba(255, 209, 102, 0.08) 54%, transparent 75%);
+      mix-blend-mode: screen;
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+      animation: shimmer 18s linear infinite;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      width: min(1220px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 1.2rem 0 4rem;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+      gap: 1.4rem;
+      align-items: center;
+      padding: 1.2rem 0 1.8rem;
+    }
+
+    .hero-copy,
+    .planet-card,
+    .panel {
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-copy {
+      padding: clamp(1.6rem, 3vw, 2.6rem);
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .hero-copy::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(120deg, rgba(183, 255, 106, 0.08), transparent 30%),
+        radial-gradient(circle at top right, rgba(42, 212, 199, 0.18), transparent 32%);
+      z-index: -1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin: 0 0 1rem;
+      padding: 0.5rem 0.95rem;
+      border-radius: 999px;
+      background: rgba(183, 255, 106, 0.12);
+      color: #dfffb9;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--lime), var(--teal));
+      box-shadow: 0 0 14px rgba(183, 255, 106, 0.5);
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      color: var(--heading);
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.6rem, 5vw, 4.9rem);
+      line-height: 0.94;
+      letter-spacing: -0.03em;
+      max-width: 13ch;
+      text-wrap: balance;
+    }
+
+    .hero-copy p {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 1.02rem;
+      max-width: 58ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-top: 1.4rem;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      font: inherit;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease, border-color 160ms ease;
+    }
+
+    .primary-btn,
+    .secondary-btn,
+    .ghost-btn,
+    .preset-chip,
+    .history-action {
+      border-radius: 999px;
+      padding: 0.92rem 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, var(--lime), #4befbc);
+      color: #0b1713;
+      box-shadow: 0 12px 30px rgba(108, 255, 176, 0.25);
+    }
+
+    .secondary-btn {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .ghost-btn {
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .primary-btn:hover,
+    .secondary-btn:hover,
+    .ghost-btn:hover,
+    .preset-chip:hover,
+    .history-action:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
+    }
+
+    .hero-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.8rem;
+      margin-top: 1.5rem;
+    }
+
+    .mini-stat {
+      padding: 1rem;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mini-stat strong {
+      display: block;
+      font-size: 1.15rem;
+      color: var(--heading);
+      margin-bottom: 0.25rem;
+    }
+
+    .mini-stat span {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .planet-card {
+      min-height: 100%;
+      padding: 1.3rem;
+      display: grid;
+      place-items: center;
+      gap: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .planet-card::before {
+      content: "";
+      position: absolute;
+      inset: 1rem;
+      border-radius: calc(var(--radius) - 10px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+
+    .planet-stage {
+      position: relative;
+      width: min(340px, 74vw);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .planet {
+      width: 82%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      position: relative;
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.24), transparent 18%),
+        radial-gradient(circle at 60% 65%, rgba(255, 255, 255, 0.15), transparent 20%),
+        linear-gradient(135deg, #2ad4c7 0%, #1070af 48%, #0d3f68 100%);
+      box-shadow:
+        inset -22px -24px 54px rgba(0, 0, 0, 0.28),
+        0 18px 60px rgba(42, 212, 199, 0.28);
+      animation: floatPlanet 7s ease-in-out infinite;
+    }
+
+    .planet::before,
+    .planet::after {
+      content: "";
+      position: absolute;
+      background: rgba(183, 255, 106, 0.9);
+      filter: drop-shadow(0 0 18px rgba(183, 255, 106, 0.18));
+    }
+
+    .planet::before {
+      width: 40%;
+      height: 22%;
+      top: 28%;
+      left: 16%;
+      border-radius: 44% 56% 40% 60% / 55% 45% 55% 45%;
+      transform: rotate(-14deg);
+      box-shadow:
+        92px 34px 0 -16px rgba(183, 255, 106, 0.92),
+        56px 92px 0 -18px rgba(183, 255, 106, 0.84);
+    }
+
+    .planet::after {
+      width: 22%;
+      height: 12%;
+      right: 16%;
+      top: 34%;
+      border-radius: 55% 45% 55% 45%;
+      transform: rotate(20deg);
+      box-shadow: -62px 78px 0 -10px rgba(183, 255, 106, 0.82);
+    }
+
+    .orbit,
+    .orbit-secondary {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      pointer-events: none;
+    }
+
+    .orbit {
+      inset: 9%;
+      animation: spin 16s linear infinite;
+    }
+
+    .orbit-secondary {
+      inset: 1%;
+      transform: rotateX(62deg);
+      border-color: rgba(42, 212, 199, 0.16);
+      animation: spinReverse 20s linear infinite;
+    }
+
+    .satellite,
+    .pulse-ring {
+      position: absolute;
+      border-radius: 50%;
+    }
+
+    .satellite {
+      width: 0.9rem;
+      height: 0.9rem;
+      background: linear-gradient(135deg, var(--gold), var(--coral));
+      top: 17%;
+      right: 21%;
+      box-shadow: 0 0 18px rgba(255, 138, 101, 0.7);
+    }
+
+    .pulse-ring {
+      inset: 20%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      animation: pulse 2.8s ease-out infinite;
+    }
+
+    .pulse-ring:nth-child(5) {
+      animation-delay: 1.4s;
+    }
+
+    .planet-legend {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+
+    .legend-chip {
+      padding: 1rem;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .legend-chip strong {
+      display: block;
+      font-size: 1.05rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .legend-chip span {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .dashboard,
+    .insight-grid {
+      display: grid;
+      gap: 1.35rem;
+      margin-top: 1.35rem;
+    }
+
+    .dashboard {
+      grid-template-columns: minmax(0, 1.16fr) minmax(330px, 0.84fr);
+    }
+
+    .insight-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 0.88fr);
+    }
+
+    .panel {
+      padding: 1.35rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .panel-header p {
+      margin: 0.35rem 0 0;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+
+    .controls-panel {
+      overflow: hidden;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .preset-chip {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .preset-chip.active {
+      color: #0c1511;
+      background: linear-gradient(135deg, var(--lime), #84fbbf);
+      border-color: transparent;
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .control-card {
+      padding: 1rem;
+      border-radius: 24px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.03)),
+        rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .control-card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .card-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      background: rgba(42, 212, 199, 0.12);
+      color: #b7fff8;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 0.85rem;
+    }
+
+    .field {
+      margin-top: 0.9rem;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.95rem;
+      color: #e6f7ef;
+    }
+
+    .field output {
+      color: var(--lime);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--lime);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 0.55rem;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(42, 212, 199, 0.65), rgba(183, 255, 106, 0.75));
+    }
+
+    select {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 0.85rem 0.95rem;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font: inherit;
+      outline: none;
+    }
+
+    select option {
+      color: #0a151d;
+    }
+
+    .action-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 1.15rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .action-row p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .results-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .impact-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-weight: 700;
+    }
+
+    .impact-badge::before {
+      content: "";
+      width: 0.65rem;
+      height: 0.65rem;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 18px currentColor;
+      opacity: 0.85;
+    }
+
+    .total-readout {
+      padding: 1rem;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(183, 255, 106, 0.1), rgba(42, 212, 199, 0.08));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .tonnes {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    .tonnes span {
+      font-size: clamp(2.7rem, 5vw, 4.4rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      color: var(--heading);
+    }
+
+    .tonnes small {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .context-line {
+      margin: 0.7rem 0 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .gauge-shell {
+      padding: 0.8rem;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    canvas {
+      width: 100%;
+      display: block;
+    }
+
+    #gaugeCanvas {
+      height: 220px;
+    }
+
+    #breakdownCanvas {
+      height: 340px;
+    }
+
+    .scale-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .scale-pill {
+      padding: 0.75rem 0.9rem;
+      border-radius: 18px;
+      text-align: center;
+      font-size: 0.88rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+
+    .breakdown-list,
+    .tips-list,
+    .history-list {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .breakdown-item,
+    .tip-card,
+    .history-card {
+      padding: 0.95rem 1rem;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .breakdown-head,
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 0.55rem;
+    }
+
+    .breakdown-head strong,
+    .tip-card strong,
+    .history-top strong {
+      font-size: 1rem;
+      color: var(--heading);
+    }
+
+    .breakdown-head span,
+    .tip-card p,
+    .history-meta,
+    .empty-state {
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 0.7rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .progress-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(42, 212, 199, 0.95), rgba(183, 255, 106, 0.95));
+      transform-origin: left center;
+    }
+
+    .equivalents-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+
+    .eq-card {
+      padding: 1rem;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .eq-card strong {
+      display: block;
+      font-size: 1.55rem;
+      color: var(--heading);
+      margin-bottom: 0.3rem;
+    }
+
+    .eq-card span {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
+
+    .tip-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tip-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0.35rem;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--lime), var(--teal));
+    }
+
+    .tip-save {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.55rem;
+      padding: 0.32rem 0.72rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #102315;
+      background: linear-gradient(135deg, #e5ffbb, #8effcf);
+    }
+
+    .tip-card p {
+      margin: 0.35rem 0 0;
+      font-size: 0.94rem;
+    }
+
+    .chart-panel,
+    .history-panel {
+      margin-top: 1.35rem;
+    }
+
+    .history-list {
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+
+    .history-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      justify-content: space-between;
+    }
+
+    .history-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .history-chip {
+      padding: 0.38rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .history-action {
+      width: 100%;
+      background: rgba(42, 212, 199, 0.1);
+      color: #d2fff7;
+      border: 1px solid rgba(42, 212, 199, 0.18);
+    }
+
+    .footer-note {
+      padding: 1rem 0 0.2rem;
+      text-align: center;
+    }
+
+    .footer-note p {
+      margin: 0;
+      color: rgba(214, 231, 221, 0.7);
+      font-size: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      right: 1.2rem;
+      bottom: 1.2rem;
+      z-index: 20;
+      padding: 0.9rem 1rem;
+      border-radius: 18px;
+      background: rgba(8, 22, 31, 0.92);
+      color: var(--heading);
+      border: 1px solid rgba(183, 255, 106, 0.18);
+      box-shadow: var(--shadow);
+      transform: translateY(120%);
+      opacity: 0;
+      transition: transform 220ms ease, opacity 220ms ease;
+      max-width: min(360px, calc(100vw - 2.4rem));
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    @keyframes floatPlanet {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-10px) rotate(1deg); }
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.82); opacity: 0.55; }
+      100% { transform: scale(1.08); opacity: 0; }
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes drift {
+      from { transform: translate3d(0, 0, 0); }
+      to { transform: translate3d(40px, 30px, 0) scale(1.08); }
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-2%); }
+      50% { transform: translateX(2%); }
+      100% { transform: translateX(-2%); }
+    }
+
+    @media (max-width: 1080px) {
+      .hero,
+      .dashboard,
+      .insight-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      main {
+        width: min(100%, calc(100% - 1rem));
+      }
+
+      .hero-copy,
+      .planet-card,
+      .panel {
+        border-radius: 24px;
+      }
+
+      .hero-highlights,
+      .control-grid,
+      .equivalents-grid,
+      .planet-legend,
+      .scale-row {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-header,
+      .action-row,
+      .breakdown-head,
+      .history-top {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Interactive Climate Tool</p>
+        <h1>See how daily choices shape your carbon footprint.</h1>
+        <p>
+          Tune your home energy, transport, flights, food, and shopping habits in real time.
+          This one-page calculator turns rough lifestyle inputs into a visual annual estimate,
+          then suggests the changes that could cut the most emissions first.
+        </p>
+
+        <div class="hero-actions">
+          <button id="randomScenarioBtn" class="primary-btn" type="button">Surprise Me</button>
+          <button id="saveSnapshotBtn" class="secondary-btn" type="button">Save Snapshot</button>
+        </div>
+
+        <div class="hero-highlights">
+          <div class="mini-stat">
+            <strong>Live Math</strong>
+            <span>Results update instantly while sliders move.</span>
+          </div>
+          <div class="mini-stat">
+            <strong>Personal Tips</strong>
+            <span>See the changes with the biggest possible impact.</span>
+          </div>
+          <div class="mini-stat">
+            <strong>Saved Scenarios</strong>
+            <span>Keep local snapshots and compare lifestyle mixes.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="planet-card">
+        <div class="planet-stage" aria-hidden="true">
+          <div class="orbit"></div>
+          <div class="orbit-secondary"></div>
+          <div class="pulse-ring"></div>
+          <div class="pulse-ring"></div>
+          <div class="planet"></div>
+          <div class="satellite"></div>
+        </div>
+
+        <div class="planet-legend">
+          <div class="legend-chip">
+            <strong>Low impact feels lighter</strong>
+            <span>Fewer flights, efficient energy use, and less car travel drive the score down fast.</span>
+          </div>
+          <div class="legend-chip">
+            <strong>Try “what if” planning</strong>
+            <span>Switch a preset, save a snapshot, then compare how different habits affect the total.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dashboard">
+      <div class="panel controls-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Build your lifestyle profile</h2>
+            <p>These are awareness-focused estimates, not a certified greenhouse gas inventory.</p>
+          </div>
+        </div>
+
+        <div class="preset-row" aria-label="Lifestyle presets">
+          <button class="preset-chip active" data-preset="urban">Urban Starter</button>
+          <button class="preset-chip" data-preset="student">Student Minimal</button>
+          <button class="preset-chip" data-preset="family">Family Commute</button>
+          <button class="preset-chip" data-preset="remote">Remote Green</button>
+        </div>
+
+        <div class="control-grid">
+          <article class="control-card">
+            <div class="card-tag">Home Energy</div>
+            <h3>Electricity and fuel</h3>
+
+            <div class="field">
+              <label for="electricity">Electricity use <output data-for="electricity">320 kWh/mo</output></label>
+              <input id="electricity" type="range" min="80" max="1200" step="10" value="320">
+            </div>
+
+            <div class="field">
+              <label for="gas">Cooking / heating gas <output data-for="gas">8 kg/mo</output></label>
+              <input id="gas" type="range" min="0" max="40" step="1" value="8">
+            </div>
+
+            <div class="field">
+              <label for="greenPower">Green power share <output data-for="greenPower">15%</output></label>
+              <input id="greenPower" type="range" min="0" max="100" step="5" value="15">
+            </div>
+
+            <div class="field">
+              <label for="homeType">Home efficiency</label>
+              <select id="homeType">
+                <option value="0.9">Efficient home</option>
+                <option value="1" selected>Typical home</option>
+                <option value="1.15">Energy-heavy home</option>
+              </select>
+            </div>
+          </article>
+
+          <article class="control-card">
+            <div class="card-tag">Transport</div>
+            <h3>Road travel mix</h3>
+
+            <div class="field">
+              <label for="carKm">Car travel <output data-for="carKm">120 km/week</output></label>
+              <input id="carKm" type="range" min="0" max="600" step="10" value="120">
+            </div>
+
+            <div class="field">
+              <label for="transitKm">Public transit <output data-for="transitKm">35 km/week</output></label>
+              <input id="transitKm" type="range" min="0" max="300" step="5" value="35">
+            </div>
+
+            <div class="field">
+              <label for="carType">Vehicle type</label>
+              <select id="carType">
+                <option value="petrol" selected>Petrol car</option>
+                <option value="diesel">Diesel car</option>
+                <option value="hybrid">Hybrid car</option>
+                <option value="ev">Electric car</option>
+              </select>
+            </div>
+          </article>
+
+          <article class="control-card">
+            <div class="card-tag">Air Travel</div>
+            <h3>Flight habits</h3>
+
+            <div class="field">
+              <label for="shortFlights">Short flights <output data-for="shortFlights">1 / year</output></label>
+              <input id="shortFlights" type="range" min="0" max="12" step="1" value="1">
+            </div>
+
+            <div class="field">
+              <label for="longFlights">Long flights <output data-for="longFlights">0 / year</output></label>
+              <input id="longFlights" type="range" min="0" max="8" step="1" value="0">
+            </div>
+          </article>
+
+          <article class="control-card">
+            <div class="card-tag">Food</div>
+            <h3>Diet and waste</h3>
+
+            <div class="field">
+              <label for="diet">Diet style</label>
+              <select id="diet">
+                <option value="vegan">Vegan</option>
+                <option value="vegetarian">Vegetarian</option>
+                <option value="pescatarian">Pescatarian</option>
+                <option value="mixed" selected>Balanced mixed diet</option>
+                <option value="heavy-meat">Heavy meat diet</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="foodWaste">Food waste level <output data-for="foodWaste">20%</output></label>
+              <input id="foodWaste" type="range" min="0" max="100" step="5" value="20">
+            </div>
+          </article>
+
+          <article class="control-card">
+            <div class="card-tag">Lifestyle</div>
+            <h3>Shopping and waste</h3>
+
+            <div class="field">
+              <label for="shopping">New items / deliveries <output data-for="shopping">4 items/mo</output></label>
+              <input id="shopping" type="range" min="0" max="18" step="1" value="4">
+            </div>
+
+            <div class="field">
+              <label for="recycling">Recycling habit</label>
+              <select id="recycling">
+                <option value="low">Low recycling</option>
+                <option value="medium" selected>Some recycling</option>
+                <option value="high">Strong recycling habit</option>
+              </select>
+            </div>
+          </article>
+        </div>
+
+        <div class="action-row">
+          <button id="resetBtn" class="ghost-btn" type="button">Reset to Smart Default</button>
+          <p>Tip: try a preset, then adjust one category at a time to see what changes the total most.</p>
+        </div>
+      </div>
+
+      <aside class="panel results-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Your annual estimate</h2>
+            <p id="profileLabel">Profile: Urban Starter</p>
+          </div>
+          <div id="impactBadge" class="impact-badge">Aware</div>
+        </div>
+
+        <div class="total-readout">
+          <div class="tonnes">
+            <span id="totalTonnes">0.00</span>
+            <small>tCO2e per year</small>
+          </div>
+          <p id="contextLine" class="context-line">Adjust any control to calculate your current estimate.</p>
+        </div>
+
+        <div class="gauge-shell">
+          <canvas id="gaugeCanvas" aria-label="Annual footprint gauge"></canvas>
+        </div>
+
+        <div class="scale-row">
+          <div class="scale-pill">Under 4 t<br>Light</div>
+          <div class="scale-pill">4 to 8 t<br>Aware</div>
+          <div class="scale-pill">8 to 14 t<br>Heavy</div>
+          <div class="scale-pill">14+ t<br>Intense</div>
+        </div>
+
+        <div id="breakdownList" class="breakdown-list"></div>
+
+        <div class="equivalents-grid">
+          <div class="eq-card">
+            <strong id="treesCount">0</strong>
+            <span>Mature trees needed for roughly one year of carbon absorption</span>
+          </div>
+          <div class="eq-card">
+            <strong id="carEq">0 km</strong>
+            <span>Equivalent average petrol-car driving distance</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="insight-grid">
+      <div class="panel chart-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Emission breakdown</h2>
+            <p>Visual share of your footprint across the five lifestyle categories.</p>
+          </div>
+        </div>
+
+        <canvas id="breakdownCanvas" aria-label="Emission breakdown chart"></canvas>
+      </div>
+
+      <div class="panel tips-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Biggest opportunities</h2>
+            <p>Suggestions are ranked by approximate carbon savings for your current profile.</p>
+          </div>
+        </div>
+
+        <div id="tipsList" class="tips-list"></div>
+      </div>
+    </section>
+
+    <section class="panel history-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Saved snapshots</h2>
+          <p>Stored locally in your browser so you can compare custom scenarios over time.</p>
+        </div>
+      </div>
+
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <footer class="footer-note">
+      <p>Built in one file using HTML, CSS, and JavaScript only.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "ecoPulseSnapshots";
+
+    const inputs = {
+      electricity: document.getElementById("electricity"),
+      gas: document.getElementById("gas"),
+      greenPower: document.getElementById("greenPower"),
+      homeType: document.getElementById("homeType"),
+      carKm: document.getElementById("carKm"),
+      transitKm: document.getElementById("transitKm"),
+      carType: document.getElementById("carType"),
+      shortFlights: document.getElementById("shortFlights"),
+      longFlights: document.getElementById("longFlights"),
+      diet: document.getElementById("diet"),
+      foodWaste: document.getElementById("foodWaste"),
+      shopping: document.getElementById("shopping"),
+      recycling: document.getElementById("recycling")
+    };
+
+    const outputMap = document.querySelectorAll("[data-for]");
+    const presetButtons = [...document.querySelectorAll(".preset-chip")];
+    const totalTonnes = document.getElementById("totalTonnes");
+    const impactBadge = document.getElementById("impactBadge");
+    const contextLine = document.getElementById("contextLine");
+    const breakdownList = document.getElementById("breakdownList");
+    const treesCount = document.getElementById("treesCount");
+    const carEq = document.getElementById("carEq");
+    const tipsList = document.getElementById("tipsList");
+    const historyList = document.getElementById("historyList");
+    const profileLabel = document.getElementById("profileLabel");
+    const gaugeCanvas = document.getElementById("gaugeCanvas");
+    const breakdownCanvas = document.getElementById("breakdownCanvas");
+    const toast = document.getElementById("toast");
+
+    const presets = {
+      urban: {
+        electricity: 320,
+        gas: 8,
+        greenPower: 15,
+        homeType: "1",
+        carKm: 120,
+        transitKm: 35,
+        carType: "petrol",
+        shortFlights: 1,
+        longFlights: 0,
+        diet: "mixed",
+        foodWaste: 20,
+        shopping: 4,
+        recycling: "medium"
+      },
+      student: {
+        electricity: 160,
+        gas: 3,
+        greenPower: 25,
+        homeType: "0.9",
+        carKm: 10,
+        transitKm: 70,
+        carType: "hybrid",
+        shortFlights: 0,
+        longFlights: 0,
+        diet: "vegetarian",
+        foodWaste: 10,
+        shopping: 1,
+        recycling: "high"
+      },
+      family: {
+        electricity: 650,
+        gas: 18,
+        greenPower: 10,
+        homeType: "1.15",
+        carKm: 320,
+        transitKm: 15,
+        carType: "diesel",
+        shortFlights: 2,
+        longFlights: 1,
+        diet: "heavy-meat",
+        foodWaste: 30,
+        shopping: 8,
+        recycling: "medium"
+      },
+      remote: {
+        electricity: 240,
+        gas: 5,
+        greenPower: 70,
+        homeType: "0.9",
+        carKm: 40,
+        transitKm: 15,
+        carType: "ev",
+        shortFlights: 1,
+        longFlights: 0,
+        diet: "pescatarian",
+        foodWaste: 10,
+        shopping: 3,
+        recycling: "high"
+      }
+    };
+
+    const factorMap = {
+      car: {
+        petrol: 0.192,
+        diesel: 0.171,
+        hybrid: 0.11,
+        ev: 0.06
+      },
+      diet: {
+        vegan: 900,
+        vegetarian: 1200,
+        pescatarian: 1500,
+        mixed: 2000,
+        "heavy-meat": 2900
+      },
+      recyclingPenalty: {
+        low: 420,
+        medium: 220,
+        high: 60
+      },
+      colors: {
+        home: "#2ad4c7",
+        transport: "#b7ff6a",
+        flights: "#ffd166",
+        food: "#ff8a65",
+        lifestyle: "#7ec8ff"
+      }
+    };
+
+    let currentPreset = "urban";
+    let displayedTotal = 0;
+    let latestResult = null;
+    let resizeFrame = 0;
+    let toastTimer = 0;
+
+    function updateDisplayedOutputs() {
+      outputMap.forEach((node) => {
+        const id = node.dataset.for;
+        const value = Number(inputs[id].value);
+
+        const templates = {
+          electricity: `${value} kWh/mo`,
+          gas: `${value} kg/mo`,
+          greenPower: `${value}%`,
+          carKm: `${value} km/week`,
+          transitKm: `${value} km/week`,
+          shortFlights: `${value} / year`,
+          longFlights: `${value} / year`,
+          foodWaste: `${value}%`,
+          shopping: `${value} items/mo`
+        };
+
+        node.textContent = templates[id] || value;
+      });
+    }
+
+    function getValues() {
+      return {
+        electricity: Number(inputs.electricity.value),
+        gas: Number(inputs.gas.value),
+        greenPower: Number(inputs.greenPower.value),
+        homeType: Number(inputs.homeType.value),
+        carKm: Number(inputs.carKm.value),
+        transitKm: Number(inputs.transitKm.value),
+        carType: inputs.carType.value,
+        shortFlights: Number(inputs.shortFlights.value),
+        longFlights: Number(inputs.longFlights.value),
+        diet: inputs.diet.value,
+        foodWaste: Number(inputs.foodWaste.value),
+        shopping: Number(inputs.shopping.value),
+        recycling: inputs.recycling.value
+      };
+    }
+
+    function calculateFootprint(values) {
+      const electricityBase = values.electricity * 12 * 0.42;
+      const greenPowerModifier = 1 - (values.greenPower / 100) * 0.65;
+      const home = (electricityBase * values.homeType * greenPowerModifier) + (values.gas * 12 * 3);
+      const transport = (values.carKm * 52 * factorMap.car[values.carType]) + (values.transitKm * 52 * 0.04);
+      const flights = (values.shortFlights * 300) + (values.longFlights * 1100);
+      const food = factorMap.diet[values.diet] + (values.foodWaste * 6.2);
+      const lifestyle = Math.max(80, (values.shopping * 12 * 24) + factorMap.recyclingPenalty[values.recycling]);
+      const totalKg = home + transport + flights + food + lifestyle;
+      const totalTonnesValue = totalKg / 1000;
+
+      const categories = [
+        { key: "home", label: "Home energy", value: home, color: factorMap.colors.home },
+        { key: "transport", label: "Transport", value: transport, color: factorMap.colors.transport },
+        { key: "flights", label: "Flights", value: flights, color: factorMap.colors.flights },
+        { key: "food", label: "Food", value: food, color: factorMap.colors.food },
+        { key: "lifestyle", label: "Lifestyle", value: lifestyle, color: factorMap.colors.lifestyle }
+      ];
+
+      return {
+        totalKg,
+        totalTonnesValue,
+        categories,
+        topCategory: [...categories].sort((a, b) => b.value - a.value)[0]
+      };
+    }
+
+    function getImpactProfile(totalTonnesValue, topCategory) {
+      if (totalTonnesValue < 4) {
+        return {
+          label: "Light",
+          color: "#8ef6c3",
+          text: `A relatively low-emission profile. ${topCategory.label} is still your biggest driver right now.`
+        };
+      }
+
+      if (totalTonnesValue < 8) {
+        return {
+          label: "Aware",
+          color: "#d6ff87",
+          text: `A mid-range footprint with good room to improve. ${topCategory.label} currently dominates your total.`
+        };
+      }
+
+      if (totalTonnesValue < 14) {
+        return {
+          label: "Heavy",
+          color: "#ffd166",
+          text: `Your emissions are stacking up. Cutting ${topCategory.label.toLowerCase()} would move the number fastest.`
+        };
+      }
+
+      return {
+        label: "Intense",
+        color: "#ff8a65",
+        text: `This is a high-impact lifestyle mix. ${topCategory.label} is contributing the biggest share of the load.`
+      };
+    }
+
+    function animateTotal(nextValue) {
+      const startValue = displayedTotal;
+      const startTime = performance.now();
+      const duration = 650;
+
+      function frame(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        displayedTotal = startValue + (nextValue - startValue) * eased;
+        totalTonnes.textContent = displayedTotal.toFixed(2);
+
+        if (progress < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          displayedTotal = nextValue;
+          totalTonnes.textContent = nextValue.toFixed(2);
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    function prepareCanvas(canvas, height) {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(rect.width, 10);
+      const canvasHeight = height || Math.max(rect.height, 10);
+      const ratio = window.devicePixelRatio || 1;
+
+      canvas.width = width * ratio;
+      canvas.height = canvasHeight * ratio;
+
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+      return { ctx, width, height: canvasHeight };
+    }
+
+    function roundedRect(ctx, x, y, width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+    }
+
+    function drawGauge(result) {
+      const { ctx, width, height } = prepareCanvas(gaugeCanvas, 220);
+      const centerX = width / 2;
+      const centerY = height * 0.85;
+      const radius = Math.min(width * 0.34, 110);
+      const start = Math.PI * 0.75;
+      const end = Math.PI * 2.25;
+      const progress = Math.min(result.totalTonnesValue / 20, 1);
+
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.lineCap = "round";
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "rgba(255,255,255,0.09)";
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, start, end);
+      ctx.stroke();
+
+      const gradient = ctx.createLinearGradient(centerX - radius, centerY, centerX + radius, centerY);
+      gradient.addColorStop(0, "#2ad4c7");
+      gradient.addColorStop(0.52, "#b7ff6a");
+      gradient.addColorStop(0.8, "#ffd166");
+      gradient.addColorStop(1, "#ff8a65");
+
+      ctx.strokeStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, start, start + (end - start) * progress);
+      ctx.stroke();
+
+      const knobAngle = start + (end - start) * progress;
+      const knobX = centerX + Math.cos(knobAngle) * radius;
+      const knobY = centerY + Math.sin(knobAngle) * radius;
+
+      ctx.fillStyle = "rgba(255,255,255,0.96)";
+      ctx.beginPath();
+      ctx.arc(knobX, knobY, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#f7fff8";
+      ctx.textAlign = "center";
+      ctx.font = "700 16px Bahnschrift, Aptos, sans-serif";
+      ctx.fillText("Footprint intensity", centerX, 48);
+
+      ctx.font = "700 34px Georgia, serif";
+      ctx.fillText(result.totalTonnesValue.toFixed(2) + " t", centerX, 92);
+
+      ctx.font = "500 14px Bahnschrift, Aptos, sans-serif";
+      ctx.fillStyle = "rgba(236,247,239,0.74)";
+      ctx.fillText("0", centerX - radius + 8, centerY + 26);
+      ctx.fillText("10", centerX, centerY - radius - 16);
+      ctx.fillText("20+", centerX + radius - 6, centerY + 26);
+    }
+
+    function drawBreakdownChart(result) {
+      const { ctx, width, height } = prepareCanvas(breakdownCanvas, 340);
+      const left = 94;
+      const right = width - 24;
+      const top = 22;
+      const bottom = height - 42;
+      const innerWidth = right - left;
+      const innerHeight = bottom - top;
+      const maxValue = Math.max(...result.categories.map((item) => item.value), 100);
+      const barGap = 18;
+      const barHeight = (innerHeight - (barGap * (result.categories.length - 1))) / result.categories.length;
+
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.08)";
+      ctx.lineWidth = 1;
+
+      for (let i = 0; i <= 4; i += 1) {
+        const x = left + (innerWidth / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, bottom);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "rgba(236,247,239,0.72)";
+      ctx.font = "500 12px Bahnschrift, Aptos, sans-serif";
+
+      for (let i = 0; i <= 4; i += 1) {
+        const labelValue = Math.round((maxValue / 4) * i);
+        const x = left + (innerWidth / 4) * i;
+        ctx.textAlign = i === 4 ? "right" : "center";
+        ctx.fillText(`${labelValue} kg`, x, height - 14);
+      }
+
+      result.categories.forEach((item, index) => {
+        const y = top + index * (barHeight + barGap);
+        const barWidth = (item.value / maxValue) * innerWidth;
+        const gradient = ctx.createLinearGradient(left, y, left + barWidth, y + barHeight);
+        gradient.addColorStop(0, item.color);
+        gradient.addColorStop(1, "rgba(255,255,255,0.82)");
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#f5fff7";
+        ctx.font = "700 14px Bahnschrift, Aptos, sans-serif";
+        ctx.fillText(item.label, 12, y + barHeight / 2 + 4);
+
+        ctx.fillStyle = "rgba(255,255,255,0.08)";
+        roundedRect(ctx, left, y, innerWidth, barHeight, 14);
+        ctx.fill();
+
+        ctx.fillStyle = gradient;
+        roundedRect(ctx, left, y, Math.max(barWidth, 6), barHeight, 14);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(8, 19, 28, 0.82)";
+        ctx.font = "700 12px Bahnschrift, Aptos, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(`${Math.round(item.value)} kg`, left + Math.max(barWidth - 10, 80), y + barHeight / 2 + 4);
+      });
+    }
+
+    function renderBreakdownList(result) {
+      const total = Math.max(result.totalKg, 1);
+
+      breakdownList.innerHTML = result.categories
+        .slice()
+        .sort((a, b) => b.value - a.value)
+        .map((item) => {
+          const share = (item.value / total) * 100;
+          return `
+            <div class="breakdown-item">
+              <div class="breakdown-head">
+                <strong>${item.label}</strong>
+                <span>${item.value.toFixed(0)} kg · ${share.toFixed(1)}%</span>
+              </div>
+              <div class="progress-bar">
+                <span style="width:${share.toFixed(1)}%; background: linear-gradient(90deg, ${item.color}, rgba(255,255,255,0.95));"></span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function buildTips(values, result) {
+      const electricityBase = values.electricity * 12 * 0.42 * values.homeType;
+      const carFactor = factorMap.car[values.carType];
+      const suggestions = [];
+
+      if (values.greenPower < 70 || values.electricity > 280) {
+        const save = Math.max(0.15, ((electricityBase * 0.22) + (values.greenPower < 40 ? 120 : 0)) / 1000);
+        suggestions.push({
+          title: "Cut home-energy emissions",
+          save,
+          body: "Improve insulation, raise AC efficiency, and shift part of your electricity to green power or rooftop solar."
+        });
+      }
+
+      if (values.carKm > 40) {
+        const switchedKm = values.carKm * 52 * 0.35;
+        const transitFactor = 0.04;
+        const save = Math.max(0.1, (switchedKm * Math.max(carFactor - transitFactor, 0.02)) / 1000);
+        suggestions.push({
+          title: "Replace some car travel",
+          save,
+          body: "Moving even one-third of your weekly driving to public transit, biking, or ride-sharing would bring a visible drop."
+        });
+      }
+
+      if (values.shortFlights + values.longFlights > 0) {
+        const save = Math.max(0.2, ((values.shortFlights > 0 ? 300 : 0) + (values.longFlights > 0 ? 550 : 0)) / 1000);
+        suggestions.push({
+          title: "Trim one flight",
+          save,
+          body: "Replacing one flight with rail, a direct route, or a virtual meeting can create one of the fastest reductions."
+        });
+      }
+
+      if (values.diet !== "vegan" || values.foodWaste > 10) {
+        const lowerDiet = factorMap.diet[values.diet] - factorMap.diet[values.diet === "heavy-meat" ? "mixed" : "vegetarian"];
+        const wasteCut = values.foodWaste * 3.1;
+        const save = Math.max(0.12, (Math.max(lowerDiet, 0) * 0.35 + wasteCut) / 1000);
+        suggestions.push({
+          title: "Reduce food emissions",
+          save,
+          body: "A couple of meat-light days each week plus better meal planning can lower both agricultural emissions and waste."
+        });
+      }
+
+      if (values.shopping > 2 || values.recycling !== "high") {
+        const save = Math.max(0.08, (((values.shopping * 12 * 24) * 0.28) + (values.recycling === "low" ? 120 : 50)) / 1000);
+        suggestions.push({
+          title: "Buy fewer new items",
+          save,
+          body: "Repair, rent, buy second-hand, and combine deliveries to reduce the footprint from production and packaging."
+        });
+      }
+
+      suggestions.sort((a, b) => b.save - a.save);
+
+      return suggestions.slice(0, 4);
+    }
+
+    function renderTips(values, result) {
+      const tips = buildTips(values, result);
+
+      tipsList.innerHTML = tips.map((tip) => `
+        <article class="tip-card">
+          <div class="tip-save">Possible cut: ${tip.save.toFixed(2)} tCO2e/yr</div>
+          <strong>${tip.title}</strong>
+          <p>${tip.body}</p>
+        </article>
+      `).join("");
+    }
+
+    function getSnapshotName() {
+      const activePreset = document.querySelector(".preset-chip.active");
+      return activePreset ? activePreset.textContent.trim() : "Custom Mix";
+    }
+
+    function showToast(message) {
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add("show");
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2200);
+    }
+
+    function readSnapshots() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function writeSnapshots(snapshots) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshots));
+    }
+
+    function renderHistory() {
+      const snapshots = readSnapshots();
+
+      if (!snapshots.length) {
+        historyList.innerHTML = `
+          <div class="history-card">
+            <div class="empty-state">No snapshots yet. Save a scenario to keep it here for quick comparisons.</div>
+          </div>
+        `;
+        return;
+      }
+
+      historyList.innerHTML = snapshots.map((snapshot) => `
+        <article class="history-card">
+          <div>
+            <div class="history-top">
+              <strong>${snapshot.name}</strong>
+              <span>${snapshot.total.toFixed(2)} t</span>
+            </div>
+            <div class="history-meta">${snapshot.date}</div>
+          </div>
+          <div class="history-chip-row">
+            ${snapshot.categories.map((item) => `<span class="history-chip">${item.label}: ${Math.round(item.value)} kg</span>`).join("")}
+          </div>
+          <button class="history-action" type="button" data-load-id="${snapshot.id}">Load this scenario</button>
+        </article>
+      `).join("");
+    }
+
+    function saveSnapshot() {
+      if (!latestResult) {
+        return;
+      }
+
+      const values = getValues();
+      const now = new Date();
+      const snapshots = readSnapshots();
+      const entry = {
+        id: Date.now().toString(),
+        name: getSnapshotName(),
+        date: now.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }),
+        total: latestResult.totalTonnesValue,
+        values,
+        categories: latestResult.categories
+      };
+
+      const nextSnapshots = [entry, ...snapshots].slice(0, 6);
+      writeSnapshots(nextSnapshots);
+      renderHistory();
+      showToast("Snapshot saved locally in your browser.");
+    }
+
+    function loadScenario(values, presetName = "") {
+      Object.entries(values).forEach(([key, value]) => {
+        if (inputs[key]) {
+          inputs[key].value = value;
+        }
+      });
+
+      if (presetName) {
+        currentPreset = presetName;
+      } else {
+        currentPreset = "";
+      }
+
+      presetButtons.forEach((button) => {
+        button.classList.toggle("active", button.dataset.preset === presetName);
+      });
+
+      refreshDashboard();
+    }
+
+    function randomBetween(min, max, step = 1) {
+      const steps = Math.round((max - min) / step);
+      return min + (Math.floor(Math.random() * (steps + 1)) * step);
+    }
+
+    function randomChoice(options) {
+      return options[Math.floor(Math.random() * options.length)];
+    }
+
+    function surpriseMe() {
+      const generated = {
+        electricity: randomBetween(100, 900, 10),
+        gas: randomBetween(0, 24, 1),
+        greenPower: randomBetween(0, 100, 5),
+        homeType: randomChoice(["0.9", "1", "1.15"]),
+        carKm: randomBetween(0, 520, 10),
+        transitKm: randomBetween(0, 220, 5),
+        carType: randomChoice(["petrol", "diesel", "hybrid", "ev"]),
+        shortFlights: randomBetween(0, 6, 1),
+        longFlights: randomBetween(0, 3, 1),
+        diet: randomChoice(["vegan", "vegetarian", "pescatarian", "mixed", "heavy-meat"]),
+        foodWaste: randomBetween(0, 60, 5),
+        shopping: randomBetween(0, 12, 1),
+        recycling: randomChoice(["low", "medium", "high"])
+      };
+
+      loadScenario(generated);
+      showToast("Random scenario generated.");
+    }
+
+    function refreshDashboard() {
+      updateDisplayedOutputs();
+
+      const values = getValues();
+      const result = calculateFootprint(values);
+      const impact = getImpactProfile(result.totalTonnesValue, result.topCategory);
+
+      latestResult = result;
+      profileLabel.textContent = `Profile: ${getSnapshotName()}`;
+      impactBadge.textContent = impact.label;
+      impactBadge.style.color = impact.color;
+      contextLine.textContent = impact.text;
+
+      animateTotal(result.totalTonnesValue);
+      renderBreakdownList(result);
+      renderTips(values, result);
+      drawGauge(result);
+      drawBreakdownChart(result);
+
+      treesCount.textContent = Math.round(result.totalKg / 22).toLocaleString();
+      carEq.textContent = `${Math.round(result.totalKg / 0.192).toLocaleString()} km`;
+    }
+
+    function markAsCustom() {
+      currentPreset = "";
+      presetButtons.forEach((button) => button.classList.remove("active"));
+    }
+
+    Object.values(inputs).forEach((input) => {
+      const eventName = input.tagName === "SELECT" ? "change" : "input";
+      input.addEventListener(eventName, () => {
+        markAsCustom();
+        refreshDashboard();
+      });
+    });
+
+    presetButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const presetName = button.dataset.preset;
+        loadScenario(presets[presetName], presetName);
+        showToast(`${button.textContent.trim()} preset loaded.`);
+      });
+    });
+
+    document.getElementById("randomScenarioBtn").addEventListener("click", surpriseMe);
+    document.getElementById("saveSnapshotBtn").addEventListener("click", saveSnapshot);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      loadScenario(presets.urban, "urban");
+      showToast("Reset to the Urban Starter default.");
+    });
+
+    historyList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-load-id]");
+      if (!button) {
+        return;
+      }
+
+      const snapshots = readSnapshots();
+      const match = snapshots.find((item) => item.id === button.dataset.loadId);
+      if (!match) {
+        return;
+      }
+
+      loadScenario(match.values);
+      showToast(`Loaded saved scenario: ${match.name}.`);
+    });
+
+    window.addEventListener("resize", () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => {
+        if (latestResult) {
+          drawGauge(latestResult);
+          drawBreakdownChart(latestResult);
+        }
+      });
+    });
+
+    renderHistory();
+    loadScenario(presets.urban, "urban");
+  </script>
+</body>
+</html>
